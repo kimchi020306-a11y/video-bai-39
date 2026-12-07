@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nhiệm Vụ Kiến Trúc Sư Xanh – Hình Chóp Tứ Giác Đều</title>
+
+  <!-- Google Fonts hỗ trợ tiếng Việt chuẩn đẹp -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            eco: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #ecfdf5 0%, #e0f2fe 55%, #fefce8 100%);
+      min-height: 100vh;
+    }
+
+    /* Hiệu ứng xuất hiện mượt mà cho hộp thoại */
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.92) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal-pop {
+      animation: modalPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Hiệu ứng rung nhẹ khi trả lời sai */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: gentleShake 0.4s ease-in-out;
+    }
+
+    /* Hiệu ứng ngôi sao bay khi trả lời đúng */
+    @keyframes starBurst {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(0.4) rotate(0deg);
+      }
+      70% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--tx), var(--ty)) scale(1.25) rotate(var(--rot));
+      }
+    }
+    .star-particle {
+      position: absolute;
+      pointer-events: none;
+      animation: starBurst 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      z-index: 60;
+    }
+
+    /* Hiệu ứng nổi nhẹ cho huy hiệu */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    /* Tùy chỉnh thanh cuộn cho hộp thoại trên màn hình nhỏ */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.5);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+  <!-- Canvas pháo giấy cho màn hình chúc mừng -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+  <!-- Container chính -->
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
+
+    <!-- HEADER: Tiêu đề STEM & Thanh trạng thái -->
+    <header class="bg-white/90 backdrop-blur-md border border-emerald-100 rounded-2xl shadow-lg shadow-emerald-900/5 p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <!-- Biểu tượng STEM Hình chóp & Lá xanh -->
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
+          <svg class="w-8 h-8 text-white" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24 6L6 34L24 42L42 34L24 6Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="rgba(255,255,255,0.18)"/>
+            <path d="M24 6V42" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M6 34L24 27L42 34" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3" stroke-linecap="round"/>
+            <path d="M35 12C35 12 41 11 41 17C41 21 37 22 35 20C33 18 35 12 35 12Z" fill="#fde047" stroke="#ffffff" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold tracking-wide mb-1">
+            <span>🌱</span> TOÁN 8 • STEM XANH
+          </div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-700 via-teal-600 to-sky-600 bg-clip-text text-transparent">
+            NHIỆM VỤ KIẾN TRÚC SƯ XANH
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 font-medium">
+            Vận dụng kiến thức hình chóp tứ giác đều
+          </p>
+        </div>
+      </div>
+
+      <!-- Khu vực bộ đếm nhiệm vụ & Nút tiện ích -->
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <!-- Bộ đếm nhiệm vụ 0/3 -->
+        <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl shadow-sm">
+          <span class="text-amber-500 text-lg leading-none">⭐</span>
+          <div class="text-xs sm:text-sm font-bold text-amber-900">
+            Nhiệm vụ: <span id="missionCounter" class="text-emerald-700 text-base">0/3</span>
+          </div>
+        </div>
+
+        <!-- Nút bật/tắt âm thanh hiệu ứng -->
+        <button id="btnToggleSound" type="button" title="Bật/tắt âm thanh hiệu ứng"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95"
+          aria-label="Bật tắt âm thanh">
+          <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="iconSoundOff" class="w-5 h-5 hidden text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+
+        <!-- Nút cài đặt thời điểm dừng cho giáo viên -->
+        <button id="btnTeacherSettings" type="button" title="Cài đặt thời điểm dừng (Dành cho giáo viên)"
+          class="p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="hidden sm:inline">Cấu hình</span>
+        </button>
+
+        <!-- Nút làm lại nhiệm vụ -->
+        <button id="btnResetAll" type="button"
+          class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95 flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Làm lại</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- THANH TIẾN TRÌNH 3 CỘT MỐC TƯƠNG TÁC -->
+    <section class="bg-white/90 backdrop-blur-md border border-sky-100 rounded-2xl shadow-md shadow-sky-900/5 p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          Hành trình 3 cột mốc tương tác
+        </h2>
+        <span id="progressHint" class="text-xs font-medium text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full">
+          Hãy xem video và vượt qua 3 thử thách!
+        </span>
+      </div>
+
+      <!-- 3 Cột mốc -->
+      <div class="relative grid grid-cols-3 gap-2 sm:gap-4">
+        <!-- Đường nối nền -->
+        <div class="hidden sm:block absolute top-5 left-[16%] right-[16%] h-1.5 bg-slate-200 rounded-full z-0 overflow-hidden">
+          <div id="milestoneBarFill" class="h-full bg-gradient-to-r from-emerald-500 to-sky-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Mốc 1 -->
+        <div id="milestone-1" class="relative z-10 flex flex-col items-center text-center p-2.5 sm:p-3 rounded-xl border border-slate-200 bg-slate-50/80 transition-all duration-300">
+          <div class="milestone-icon w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border-2 border-slate-300 text-slate-500 font-extrabold flex items-center justify-center shadow-sm mb-1.5 transition-all">
+            1
+          </div>
+          <div class="text-xs sm:text-sm font-bold text-slate-700 leading-tight">Lựa chọn kiến thức</div>
+          <div class="milestone-time text-[11px] text-slate-500 mt-0.5 font-medium">Mốc 00:23</div>
+        </div>
+
+        <!-- Mốc 2 -->
+        <div id="milestone-2" class="relative z-10 flex flex-col items-center text-center p-2.5 sm:p-3 rounded-xl border border-slate-200 bg-slate-50/80 transition-all duration-300">
+          <div class="milestone-icon w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border-2 border-slate-300 text-slate-500 font-extrabold flex items-center justify-center shadow-sm mb-1.5 transition-all">
+            2
+          </div>
+          <div class="text-xs sm:text-sm font-bold text-slate-700 leading-tight">Phát hiện sai lầm</div>
+          <div class="milestone-time text-[11px] text-slate-500 mt-0.5 font-medium">Mốc 00:39</div>
+        </div>
+
+        <!-- Mốc 3 -->
+        <div id="milestone-3" class="relative z-10 flex flex-col items-center text-center p-2.5 sm:p-3 rounded-xl border border-slate-200 bg-slate-50/80 transition-all duration-300">
+          <div class="milestone-icon w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border-2 border-slate-300 text-slate-500 font-extrabold flex items-center justify-center shadow-sm mb-1.5 transition-all">
+            3
+          </div>
+          <div class="text-xs sm:text-sm font-bold text-slate-700 leading-tight">Thử thách ngân sách</div>
+          <div class="milestone-time text-[11px] text-slate-500 mt-0.5 font-medium">Mốc 01:03</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KHU VỰC VIDEO TRUNG TÂM TỈ LỆ 16:9 -->
+    <main class="relative w-full">
+      <div id="videoStage" class="relative w-full aspect-video bg-slate-900 rounded-2xl overflow-hidden shadow-2xl shadow-emerald-950/15 border-4 border-white">
+
+        <!-- Thẻ Video HTML5 -->
+        <video id="lessonVideo" class="w-full h-full object-contain bg-black" controls playsinline preload="metadata">
+          <source src="video.mp4" type="video/mp4" />
+          Trình duyệt của bạn không hỗ trợ phát video HTML5.
+        </video>
+
+        <!-- LỚP CHỌN VIDEO MP4 (Hiển thị khi chưa tìm thấy video.mp4 trong thư mục, ví dụ khi chạy thử trên Gemini Canvas) -->
+        <div id="videoLoaderOverlay" class="absolute inset-0 z-20 bg-gradient-to-br from-slate-900/95 via-emerald-950/90 to-sky-950/95 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center text-white">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center mb-4 shadow-lg">
+            <svg class="w-9 h-9 sm:w-11 sm:h-11 text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <h3 class="text-lg sm:text-2xl font-extrabold text-white mb-2">
+            Tải video bài giảng gốc (MP4) để bắt đầu
+          </h3>
+          <p class="text-xs sm:text-sm text-emerald-100/90 max-w-lg mb-5 leading-relaxed">
+            Chọn tệp video MP4 từ thiết bị của bạn để chạy thử ngay tại đây. Khi đóng gói lên <strong>GitHub Pages</strong> hoặc <strong>BAL E-learning</strong>, chỉ cần đặt tệp <code class="bg-white/15 px-1.5 py-0.5 rounded text-amber-300">video.mp4</code> cùng thư mục với <code class="bg-white/15 px-1.5 py-0.5 rounded text-amber-300">index.html</code> là video sẽ tự động phát!
+          </p>
+          <label for="videoFileInput" class="cursor-pointer inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/30 transition transform hover:-translate-y-0.5 active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            <span>Chọn tệp video MP4 từ thiết bị</span>
+          </label>
+          <input id="videoFileInput" type="file" accept="video/mp4,video/*" class="hidden" />
+          <p class="text-[11px] text-slate-400 mt-3">
+            Giữ nguyên 100% hình ảnh, âm thanh và lời thoại gốc • Không cần kết nối máy chủ
+          </p>
+        </div>
+
+        <!-- THÔNG BÁO NHỎ KHI HỌC SINH CỐ TUA QUA CÂU HỎI -->
+        <div id="skipToast" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-amber-500 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+          <span>⚠️</span>
+          <span>Hãy hoàn thành câu hỏi này trước khi tiếp tục xem nhé!</span>
+        </div>
+
+        <!-- CỬA SỔ NỔI CÂU HỎI TƯƠNG TÁC TRÊN VIDEO (NỀN MỜ) -->
+        <div id="quizOverlay" class="hidden absolute inset-0 z-30 bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div id="quizCard" class="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border-2 border-emerald-200 p-4 sm:p-6 max-h-full overflow-y-auto custom-scroll animate-modal-pop">
+
+            <!-- Vùng chứa hiệu ứng ngôi sao khi trả lời đúng -->
+            <div id="starBurstContainer" class="absolute inset-0 pointer-events-none overflow-visible"></div>
+
+            <!-- Nhãn điểm dừng -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="quizBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold">
+                🌿 Điểm dừng 1: Lựa chọn kiến thức
+              </span>
+              <span id="quizStepCount" class="text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-full">
+                Thử thách 1/3
+              </span>
+            </div>
+
+            <!-- Nội dung câu hỏi -->
+            <h3 id="quizQuestion" class="text-base sm:text-lg font-extrabold text-slate-800 leading-snug mb-4">
+              Nội dung câu hỏi sẽ hiển thị tại đây...
+            </h3>
+
+            <!-- Danh sách 4 đáp án -->
+            <div id="quizOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 mb-4">
+              <!-- Các nút đáp án được sinh bằng JavaScript -->
+            </div>
+
+            <!-- Hộp phản hồi đúng / sai -->
+            <div id="quizFeedback" class="hidden rounded-xl p-3.5 mb-4 text-xs sm:text-sm font-medium leading-relaxed border">
+              <!-- Nội dung phản hồi -->
+            </div>
+
+            <!-- Khu vực nút hành động -->
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+              <button id="btnCheckAnswer" type="button"
+                class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold text-sm sm:text-base shadow-md shadow-sky-500/25 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                Kiểm tra đáp án
+              </button>
+
+              <button id="btnContinueJourney" type="button"
+                class="hidden w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-sm sm:text-base shadow-md shadow-emerald-500/30 transition active:scale-95 flex items-center justify-center gap-2">
+                <span>Tiếp tục hành trình</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MÀN HÌNH HOÀN THÀNH NHIỆM VỤ -->
+        <div id="completionOverlay" class="hidden absolute inset-0 z-40 bg-gradient-to-br from-emerald-900/90 via-teal-900/90 to-sky-900/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div class="w-full max-w-xl bg-white rounded-3xl shadow-2xl border-4 border-amber-300 p-5 sm:p-7 text-center animate-modal-pop max-h-full overflow-y-auto custom-scroll">
+
+            <!-- Huy hiệu Kiến Trúc Sư Xanh (SVG sắc nét) -->
+            <div class="flex justify-center mb-3">
+              <div class="relative animate-float">
+                <svg class="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-xl" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Vòng nguyệt quế / huy chương vàng -->
+                  <circle cx="60" cy="60" r="52" fill="url(#badgeGold)" stroke="#f59e0b" stroke-width="4"/>
+                  <circle cx="60" cy="60" r="43" fill="url(#badgeGreen)" stroke="#ffffff" stroke-width="2.5"/>
+                  <!-- Hình chóp tứ giác đều phát sáng -->
+                  <path d="M60 28L34 72L60 84L86 72L60 28Z" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M60 28V84" stroke="#ffffff" stroke-width="2.5"/>
+                  <path d="M34 72L60 62L86 72" stroke="#d1fae5" stroke-width="2" stroke-dasharray="3 3"/>
+                  <!-- Ngôi sao đỉnh chóp -->
+                  <path d="M60 15L62.5 21L69 21.5L64 25.5L65.5 32L60 28.5L54.5 32L56 25.5L51 21.5L57.5 21L60 15Z" fill="#fde047" stroke="#f59e0b" stroke-width="1"/>
+                  <!-- Ruy-băng huy hiệu -->
+                  <rect x="22" y="86" width="76" height="20" rx="10" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
+                  <text x="60" y="100" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="Be Vietnam Pro, sans-serif">KIẾN TRÚC SƯ XANH</text>
+                  <defs>
+                    <linearGradient id="badgeGold" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#fef08a"/>
+                      <stop offset="1" stop-color="#f59e0b"/>
+                    </linearGradient>
+                    <linearGradient id="badgeGreen" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#10b981"/>
+                      <stop offset="1" stop-color="#0284c7"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-emerald-700 tracking-tight mb-2">
+              CHÚC MỪNG KIẾN TRÚC SƯ NHÍ!
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed mb-5 max-w-md mx-auto">
+              Em đã vận dụng thành công kiến thức về hình chóp tứ giác đều để giải quyết một vấn đề thực tiễn.
+            </p>
+
+            <!-- Thẻ thành tích -->
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                <div class="text-[11px] sm:text-xs font-semibold text-emerald-700 uppercase">Số nhiệm vụ hoàn thành</div>
+                <div class="text-xl sm:text-2xl font-extrabold text-emerald-800 mt-1">3/3 ⭐</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+                <div class="text-[11px] sm:text-xs font-semibold text-amber-700 uppercase">Huy hiệu đạt được</div>
+                <div class="text-sm sm:text-base font-extrabold text-amber-800 mt-1.5">🌿 Kiến trúc sư xanh</div>
+              </div>
+            </div>
+
+            <!-- Nút thực hiện lại -->
+            <button id="btnReplayMission" type="button"
+              class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:from-emerald-600 hover:to-sky-600 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/30 transition transform hover:-translate-y-0.5 active:scale-95">
+              🔄 Thực hiện lại nhiệm vụ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thanh công cụ nhỏ bên dưới video -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-600 px-1">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="videoStatusText">Đang sẵn sàng phát video bài giảng</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <label for="videoFileInput" class="cursor-pointer text-sky-700 hover:text-sky-900 font-semibold underline decoration-sky-300 underline-offset-2">
+            Đổi tệp video MP4 khác
+          </label>
+        </div>
+      </div>
+    </main>
+
+    <!-- THẺ KIẾN THỨC GHI NHỚ NHANH (Hỗ trợ học sinh THCS) -->
+    <footer class="bg-white/80 backdrop-blur-sm border border-emerald-100 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-emerald-800 flex items-center gap-1.5">
+            <span>📐</span> Góc ghi nhớ Kiến trúc sư xanh
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Diện tích xung quanh hình chóp tứ giác đều:
+            <strong class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">S<sub>xq</sub> = p · d</strong>
+            (với <em>p</em> là nửa chu vi đáy, <em>d</em> là trung đoạn của hình chóp).
+          </p>
+        </div>
+        <div class="text-xs text-slate-500 font-medium shrink-0">
+          E-learning Toán 8 • HTML5 Tương Tác
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL CẤU HÌNH THỜI GIAN DÀNH CHO GIÁO VIÊN -->
+  <div id="teacherModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 animate-modal-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+          <span>⚙️</span> Điều chỉnh thời điểm dừng (giây)
+        </h3>
+        <button id="btnCloseTeacherModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          ✕
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 mb-4">
+        Giáo viên có thể tinh chỉnh giây dừng tự động của từng câu hỏi sao cho khớp tuyệt đối với video bài giảng.
+      </p>
+
+      <div class="space-y-3 mb-5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" for="inputTime1">
+            Điểm dừng 1 – Lựa chọn kiến thức (giây):
+          </label>
+          <input id="inputTime1" type="number" step="0.5" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" for="inputTime2">
+            Điểm dừng 2 – Phát hiện sai lầm (giây):
+          </label>
+          <input id="inputTime2" type="number" step="0.5" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" for="inputTime3">
+            Điểm dừng 3 – Thử thách ngân sách (giây):
+          </label>
+          <input id="inputTime3" type="number" step="0.5" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm font-semibold" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="btnResetTimes" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold">
+          Mặc định
+        </button>
+        <button id="btnSaveTimes" type="button" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm">
+          Lưu thay đổi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIC ỨNG DỤNG TƯƠNG TÁC -->
+  <script>
+    /**
+     * =========================================================================
+     * CẤU HÌNH ĐIỂM DỪNG TƯƠNG TÁC (GIÁO VIÊN DỄ DÀNG CHỈNH SỬA TẠI ĐÂY)
+     * =========================================================================
+     * Thời gian (tính bằng giây) được phân tích chính xác từ lời thoại video gốc:
+     * - Điểm dừng 1 (23.5s): Ngay sau khi Minh hỏi "Vậy chúng ta cần tính diện tích nào?"
+     * - Điểm dừng 2 (39.5s): Ngay sau khi nhân vật hỏi "Theo các bạn, Minh đã mắc lỗi gì?"
+     * - Điểm dừng 3 (63.5s): Ngay sau khi Minh hỏi "liệu chúng ta có đủ tiền mua kính không?"
+     */
+    const DEFAULT_STOP_TIMES = {
+      1: 23.5,
+      2: 39.5,
+      3: 63.5
+    };
+
+    const CHECKPOINTS = [
+      {
+        id: 1,
+        time: DEFAULT_STOP_TIMES[1],
+        title: "Điểm dừng 1: Lựa chọn kiến thức",
+        shortTitle: "Lựa chọn kiến thức",
+        question: "Để tính lượng kính cần sử dụng cho bốn mặt bên của công trình hình chóp tứ giác đều, em cần tính đại lượng nào?",
+        options: [
+          { label: "A", text: "Diện tích đáy." },
+          { label: "B", text: "Diện tích xung quanh." },
+          { label: "C", text: "Diện tích toàn phần." },
+          { label: "D", text: "Thể tích." }
+        ],
+        correctIndex: 1, // Đáp án B
+        correctFeedback: "Tuyệt vời! Vì chỉ lắp kính ở bốn mặt bên nên chúng ta cần tính diện tích xung quanh của hình chóp.",
+        wrongFeedback: "Em hãy quan sát lại mô hình. Công trình không cần lắp kính ở mặt đáy. Hãy thử lại nhé!"
+      },
+      {
+        id: 2,
+        time: DEFAULT_STOP_TIMES[2],
+        title: "Điểm dừng 2: Phát hiện sai lầm",
+        shortTitle: "Phát hiện sai lầm",
+        question: "Biết hình chóp tứ giác đều có cạnh đáy 6 m, chiều cao 4 m và trung đoạn 5 m. Minh đã mắc sai lầm gì khi tính diện tích xung quanh bằng 48 m²?",
+        options: [
+          { label: "A", text: "Sử dụng chiều cao thay cho trung đoạn." },
+          { label: "B", text: "Tính sai chu vi đáy." },
+          { label: "C", text: "Tính sai số mặt bên." },
+          { label: "D", text: "Không mắc sai lầm." }
+        ],
+        correctIndex: 0, // Đáp án A
+        correctFeedback: "Chính xác! Công thức tính diện tích xung quanh sử dụng trung đoạn, không phải chiều cao của hình chóp.",
+        wrongFeedback: "Hãy phân biệt chiều cao của hình chóp và trung đoạn của mặt bên rồi thử lại."
+      },
+      {
+        id: 3,
+        time: DEFAULT_STOP_TIMES[3],
+        title: "Điểm dừng 3: Thử thách ngân sách",
+        shortTitle: "Thử thách ngân sách",
+        question: "Công trình cần 60 m² kính. Giá mỗi mét vuông kính là 250.000 đồng. Với ngân sách mua kính là 16 triệu đồng, kết quả nào sau đây đúng?",
+        options: [
+          { label: "A", text: "Vượt ngân sách 1 triệu đồng." },
+          { label: "B", text: "Còn dư 1 triệu đồng." },
+          { label: "C", text: "Vừa đủ ngân sách." },
+          { label: "D", text: "Còn dư 2 triệu đồng." }
+        ],
+        correctIndex: 1, // Đáp án B
+        correctFeedback: "Xuất sắc! Chi phí mua kính là 15 triệu đồng, thấp hơn ngân sách 1 triệu đồng. Em đã hoàn thành nhiệm vụ!",
+        wrongFeedback: "Em hãy lấy diện tích kính nhân với đơn giá, sau đó so sánh với ngân sách nhé!"
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * BỘ PHÁT ÂM THANH HIỆU ỨNG BẰNG WEB AUDIO API (KHÔNG CẦN TỆP NGOÀI)
+     * =========================================================================
+     */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function getContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'sine', delay = 0, volume = 0.14) {
+        if (!enabled) return;
+        try {
+          const audioCtx = getContext();
+          if (!audioCtx) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+          gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + delay);
+          osc.stop(audioCtx.currentTime + delay + duration);
+        } catch (e) {
+          // Bỏ qua lỗi âm thanh nếu trình duyệt chặn autoplay
+        }
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          return enabled;
+        },
+        isEnabled() {
+          return enabled;
+        },
+        click() {
+          playTone(520, 0.08, 'triangle', 0, 0.08);
+        },
+        popup() {
+          playTone(440, 0.12, 'sine', 0, 0.1);
+          playTone(587.33, 0.18, 'sine', 0.08, 0.1);
+        },
+        correct() {
+          playTone(523.25, 0.15, 'triangle', 0, 0.14);     // C5
+          playTone(659.25, 0.15, 'triangle', 0.1, 0.14);   // E5
+          playTone(783.99, 0.28, 'triangle', 0.2, 0.16);   // G5
+          playTone(1046.5, 0.35, 'sine', 0.3, 0.14);       // C6
+        },
+        wrong() {
+          playTone(260, 0.18, 'sawtooth', 0, 0.09);
+          playTone(210, 0.25, 'sawtooth', 0.14, 0.09);
+        },
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const times = [0, 0.12, 0.24, 0.38, 0.55, 0.68];
+          notes.forEach((n, i) => playTone(n, 0.28, 'triangle', times[i], 0.15));
+        }
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * TRẠNG THÁI ỨNG DỤNG & THAM CHIẾU DOM
+     * =========================================================================
+     */
+    const state = {
+      completedIds: new Set(),
+      activeCheckpoint: null,
+      selectedOptionIndex: null,
+      isAnsweredCorrectly: false,
+      isCompletionShown: false,
+      videoObjectUrl: null,
+      confettiRunning: false
+    };
+
+    const dom = {
+      video: document.getElementById('lessonVideo'),
+      videoLoaderOverlay: document.getElementById('videoLoaderOverlay'),
+      videoFileInput: document.getElementById('videoFileInput'),
+      videoStatusText: document.getElementById('videoStatusText'),
+      skipToast: document.getElementById('skipToast'),
+
+      quizOverlay: document.getElementById('quizOverlay'),
+      quizCard: document.getElementById('quizCard'),
+      quizBadge: document.getElementById('quizBadge'),
+      quizStepCount: document.getElementById('quizStepCount'),
+      quizQuestion: document.getElementById('quizQuestion'),
+      quizOptions: document.getElementById('quizOptions'),
+      quizFeedback: document.getElementById('quizFeedback'),
+      btnCheckAnswer: document.getElementById('btnCheckAnswer'),
+      btnContinueJourney: document.getElementById('btnContinueJourney'),
+      starBurstContainer: document.getElementById('starBurstContainer'),
+
+      completionOverlay: document.getElementById('completionOverlay'),
+      btnReplayMission: document.getElementById('btnReplayMission'),
+      confettiCanvas: document.getElementById('confettiCanvas'),
+
+      missionCounter: document.getElementById('missionCounter'),
+      milestoneBarFill: document.getElementById('milestoneBarFill'),
+      progressHint: document.getElementById('progressHint'),
+
+      btnToggleSound: document.getElementById('btnToggleSound'),
+      iconSoundOn: document.getElementById('iconSoundOn'),
+      iconSoundOff: document.getElementById('iconSoundOff'),
+      btnResetAll: document.getElementById('btnResetAll'),
+
+      btnTeacherSettings: document.getElementById('btnTeacherSettings'),
+      teacherModal: document.getElementById('teacherModal'),
+      btnCloseTeacherModal: document.getElementById('btnCloseTeacherModal'),
+      inputTime1: document.getElementById('inputTime1'),
+      inputTime2: document.getElementById('inputTime2'),
+      inputTime3: document.getElementById('inputTime3'),
+      btnSaveTimes: document.getElementById('btnSaveTimes'),
+      btnResetTimes: document.getElementById('btnResetTimes')
+    };
+
+    /**
+     * Định dạng giây thành mm:ss (ví dụ 63.5 -> "01:03")
+     */
+    function formatTime(seconds) {
+      const s = Math.max(0, Math.floor(seconds));
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    /**
+     * Hiển thị thông báo tạm thời khi học sinh tua qua câu hỏi chưa làm
+     */
+    let skipToastTimer = null;
+    function showSkipToast() {
+      dom.skipToast.classList.remove('hidden');
+      clearTimeout(skipToastTimer);
+      skipToastTimer = setTimeout(() => {
+        dom.skipToast.classList.add('hidden');
+      }, 3000);
+    }
+
+    /**
+     * Cập nhật giao diện thanh tiến trình 3 cột mốc & bộ đếm nhiệm vụ
+     */
+    function updateProgressUI() {
+      const doneCount = state.completedIds.size;
+      dom.missionCounter.textContent = `${doneCount}/3`;
+
+      // Cập nhật thanh nối giữa 3 mốc
+      const fillPercent = doneCount === 0 ? 0 : doneCount === 1 ? 50 : 100;
+      dom.milestoneBarFill.style.width = `${fillPercent}%`;
+
+      // Cập nhật gợi ý tiến trình
+      if (doneCount === 0) {
+        dom.progressHint.textContent = "Hãy xem video và vượt qua 3 thử thách!";
+      } else if (doneCount === 1) {
+        dom.progressHint.textContent = "Tuyệt vời! Còn 2 thử thách nữa thôi!";
+      } else if (doneCount === 2) {
+        dom.progressHint.textContent = "Sắp về đích rồi! Chỉ còn 1 thử thách cuối!";
+      } else {
+        dom.progressHint.textContent = "Xuất sắc! Đã hoàn thành cả 3 thử thách!";
+      }
+
+      // Cập nhật từng thẻ cột mốc
+      CHECKPOINTS.forEach((cp) => {
+        const el = document.getElementById(`milestone-${cp.id}`);
+        const iconEl = el.querySelector('.milestone-icon');
+        const timeEl = el.querySelector('.milestone-time');
+        const isDone = state.completedIds.has(cp.id);
+        const isActive = state.activeCheckpoint && state.activeCheckpoint.id === cp.id;
+
+        timeEl.textContent = `Mốc ${formatTime(cp.time)}`;
+
+        // Reset lớp
+        el.className = "relative z-10 flex flex-col items-center text-center p-2.5 sm:p-3 rounded-xl border transition-all duration-300";
+        iconEl.className = "milestone-icon w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 font-extrabold flex items-center justify-center shadow-sm mb-1.5 transition-all";
+
+        if (isDone) {
+          el.classList.add("border-emerald-300", "bg-emerald-50/90");
+          iconEl.classList.add("bg-emerald-500", "border-emerald-500", "text-white");
+          iconEl.textContent = "✓";
+        } else if (isActive) {
+          el.classList.add("border-amber-400", "bg-amber-50", "ring-2", "ring-amber-300/60");
+          iconEl.classList.add("bg-amber-400", "border-amber-500", "text-white", "scale-110");
+          iconEl.textContent = cp.id;
+        } else {
+          el.classList.add("border-slate-200", "bg-slate-50/80");
+          iconEl.classList.add("bg-white", "border-slate-300", "text-slate-500");
+          iconEl.textContent = cp.id;
+        }
+      });
+    }
+
+    /**
+     * Mở cửa sổ câu hỏi tương tác tại điểm dừng
+     */
+    function openCheckpoint(cp) {
+      state.activeCheckpoint = cp;
+      state.selectedOptionIndex = null;
+      state.isAnsweredCorrectly = false;
+
+      // Dừng video và cố định vị trí tại điểm dừng
+      dom.video.pause();
+      if (Math.abs(dom.video.currentTime - cp.time) > 0.4) {
+        dom.video.currentTime = cp.time;
+      }
+
+      // Điền nội dung câu hỏi
+      dom.quizBadge.textContent = `🌿 ${cp.title}`;
+      dom.quizStepCount.textContent = `Thử thách ${cp.id}/3`;
+      dom.quizQuestion.textContent = cp.question;
+
+      // Ẩn phản hồi & nút tiếp tục
+      dom.quizFeedback.classList.add('hidden');
+      dom.quizFeedback.innerHTML = '';
+      dom.btnContinueJourney.classList.add('hidden');
+      dom.btnCheckAnswer.classList.remove('hidden');
+      dom.btnCheckAnswer.disabled = true;
+
+      // Tạo 4 nút đáp án
+      dom.quizOptions.innerHTML = '';
+      cp.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.index = idx;
+        btn.className = "option-btn group w-full text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-sky-400 hover:bg-sky-50/70 transition-all duration-200 flex items-start gap-3 active:scale-[0.98]";
+        btn.innerHTML = `
+          <span class="option-letter shrink-0 w-7 h-7 rounded-lg bg-white border border-slate-300 group-hover:border-sky-400 text-slate-700 font-extrabold text-sm flex items-center justify-center shadow-sm transition-colors">
+            ${opt.label}
+          </span>
+          <span class="text-xs sm:text-sm font-semibold text-slate-700 leading-snug pt-0.5">${opt.text}</span>
+        `;
+        btn.addEventListener('click', () => selectOption(idx));
+        dom.quizOptions.appendChild(btn);
+      });
+
+      // Hiển thị cửa sổ nổi
+      dom.quizOverlay.classList.remove('hidden');
+      SoundFX.popup();
+      updateProgressUI();
+    }
+
+    /**
+     * Xử lý khi học sinh chọn một đáp án
+     */
+    function selectOption(index) {
+      if (state.isAnsweredCorrectly) return;
+
+      SoundFX.click();
+      state.selectedOptionIndex = index;
+      dom.btnCheckAnswer.disabled = false;
+
+      // Cập nhật trạng thái nổi bật cho đáp án đang chọn
+      const buttons = dom.quizOptions.querySelectorAll('.option-btn');
+      buttons.forEach((btn, idx) => {
+        const letter = btn.querySelector('.option-letter');
+        // Xóa các lớp trạng thái cũ
+        btn.classList.remove(
+          'border-sky-500', 'bg-sky-50', 'ring-2', 'ring-sky-200',
+          'border-rose-500', 'bg-rose-50', 'animate-shake',
+          'border-emerald-500', 'bg-emerald-50'
+        );
+        letter.classList.remove('bg-sky-500', 'text-white', 'border-sky-500', 'bg-rose-500', 'border-rose-500');
+
+        if (idx === index) {
+          btn.classList.add('border-sky-500', 'bg-sky-50', 'ring-2', 'ring-sky-200');
+          letter.classList.add('bg-sky-500', 'text-white', 'border-sky-500');
+        }
+      });
+    }
+
+    /**
+     * Hiệu ứng ngôi sao tỏa ra khi học sinh trả lời đúng
+     */
+    function triggerStarBurst() {
+      dom.starBurstContainer.innerHTML = '';
+      const stars = ['⭐', '🌟', '✨', '🌿', '⭐', '🌟', '✨', '⭐', '🌟', '✨', '⭐', '🌿'];
+      stars.forEach((symbol) => {
+        const span = document.createElement('span');
+        span.className = 'star-particle text-xl sm:text-2xl';
+        span.textContent = symbol;
+
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 70 + Math.random() * 120;
+        const tx = Math.cos(angle) * distance;
+        const ty = Math.sin(angle) * distance - 30;
+        const rot = (Math.random() - 0.5) * 360;
+
+        span.style.left = '50%';
+        span.style.top = '45%';
+        span.style.setProperty('--tx', `${tx}px`);
+        span.style.setProperty('--ty', `${ty}px`);
+        span.style.setProperty('--rot', `${rot}deg`);
+
+        dom.starBurstContainer.appendChild(span);
+        setTimeout(() => span.remove(), 1000);
+      });
+    }
+
+    /**
+     * Kiểm tra đáp án khi nhấn nút "Kiểm tra đáp án"
+     */
+    function checkAnswer() {
+      const cp = state.activeCheckpoint;
+      if (!cp || state.selectedOptionIndex === null) return;
+
+      const buttons = dom.quizOptions.querySelectorAll('.option-btn');
+      const selectedBtn = buttons[state.selectedOptionIndex];
+      const selectedLetter = selectedBtn.querySelector('.option-letter');
+
+      if (state.selectedOptionIndex === cp.correctIndex) {
+        // TRẢ LỜI ĐÚNG
+        state.isAnsweredCorrectly = true;
+        state.completedIds.add(cp.id);
+
+        selectedBtn.classList.remove('border-sky-500', 'bg-sky-50', 'ring-sky-200');
+        selectedBtn.classList.add('border-emerald-500', 'bg-emerald-50', 'ring-2', 'ring-emerald-200');
+        selectedLetter.classList.remove('bg-sky-500', 'border-sky-500');
+        selectedLetter.classList.add('bg-emerald-500', 'text-white', 'border-emerald-500');
+
+        // Khóa các nút đáp án sau khi đã trả lời đúng
+        buttons.forEach((b) => { b.disabled = true; });
+
+        // Hiển thị lời khen
+        dom.quizFeedback.className = "rounded-xl p-3.5 mb-4 text-xs sm:text-sm font-semibold leading-relaxed border border-emerald-300 bg-emerald-50 text-emerald-800 flex items-start gap-2.5";
+        dom.quizFeedback.innerHTML = `<span class="text-lg leading-none">🌟</span><span>${cp.correctFeedback}</span>`;
+        dom.quizFeedback.classList.remove('hidden');
+
+        // Ẩn nút kiểm tra, hiện nút "Tiếp tục hành trình"
+        dom.btnCheckAnswer.classList.add('hidden');
+        dom.btnContinueJourney.classList.remove('hidden');
+
+        SoundFX.correct();
+        triggerStarBurst();
+        updateProgressUI();
+      } else {
+        // TRẢ LỜI SAI
+        selectedBtn.classList.remove('border-sky-500', 'bg-sky-50', 'ring-sky-200');
+        selectedBtn.classList.add('border-rose-500', 'bg-rose-50', 'animate-shake');
+        selectedLetter.classList.remove('bg-sky-500', 'border-sky-500');
+        selectedLetter.classList.add('bg-rose-500', 'text-white', 'border-rose-500');
+
+        // Hiển thị gợi ý để thử lại
+        dom.quizFeedback.className = "rounded-xl p-3.5 mb-4 text-xs sm:text-sm font-semibold leading-relaxed border border-rose-300 bg-rose-50 text-rose-800 flex items-start gap-2.5";
+        dom.quizFeedback.innerHTML = `<span class="text-lg leading-none">💡</span><span>${cp.wrongFeedback}</span>`;
+        dom.quizFeedback.classList.remove('hidden');
+
+        SoundFX.wrong();
+      }
+    }
+
+    /**
+     * Đóng cửa sổ câu hỏi và tiếp tục phát video
+     */
+    function continueJourney() {
+      if (!state.isAnsweredCorrectly) return;
+      SoundFX.click();
+      dom.quizOverlay.classList.add('hidden');
+      state.activeCheckpoint = null;
+      updateProgressUI();
+
+      // Tiếp tục phát video từ vị trí đã dừng
+      dom.video.play().catch(() => {});
+    }
+
+    /**
+     * Kiểm tra điểm dừng tương tác theo thời gian video (chống bỏ qua khi tua)
+     */
+    function checkVideoCheckpoints(isSeeking = false) {
+      if (state.activeCheckpoint || state.isCompletionShown) return;
+
+      const currentTime = dom.video.currentTime;
+
+      // Tìm điểm dừng chưa hoàn thành đầu tiên có thời điểm <= thời gian hiện tại
+      const nextUnfinished = CHECKPOINTS.find(
+        (cp) => !state.completedIds.has(cp.id) && currentTime >= cp.time
+      );
+
+      if (nextUnfinished) {
+        if (isSeeking && currentTime > nextUnfinished.time + 1.2) {
+          showSkipToast();
+        }
+        openCheckpoint(nextUnfinished);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * HIỆU ỨNG PHÁO GIẤY (CONFETTI) & MÀN HÌNH HOÀN THÀNH
+     * =========================================================================
+     */
+    function startConfetti() {
+      const canvas = dom.confettiCanvas;
+      const ctx = canvas.getContext('2d');
+      canvas.classList.remove('hidden');
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const colors = ['#10b981', '#0ea5e9', '#f59e0b', '#facc15', '#34d399', '#38bdf8', '#fb7185'];
+      const particles = Array.from({ length: 130 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 3,
+        vy: 2.2 + Math.random() * 3.5,
+        angle: Math.random() * Math.PI * 2,
+        vAngle: (Math.random() - 0.5) * 0.16
+      }));
+
+      state.confettiRunning = true;
+
+      function animate() {
+        if (!state.confettiRunning) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.classList.add('hidden');
+          window.removeEventListener('resize', resize);
+          return;
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.angle += p.vAngle;
+
+          if (p.y > canvas.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * canvas.width;
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    }
+
+    function stopConfetti() {
+      state.confettiRunning = false;
+    }
+
+    function showCompletionScreen() {
+      state.isCompletionShown = true;
+      dom.completionOverlay.classList.remove('hidden');
+      SoundFX.victory();
+      startConfetti();
+    }
+
+    /**
+     * Làm lại toàn bộ nhiệm vụ và xem lại video từ đầu
+     */
+    function resetAllMissions() {
+      SoundFX.click();
+      stopConfetti();
+      state.completedIds.clear();
+      state.activeCheckpoint = null;
+      state.selectedOptionIndex = null;
+      state.isAnsweredCorrectly = false;
+      state.isCompletionShown = false;
+
+      dom.quizOverlay.classList.add('hidden');
+      dom.completionOverlay.classList.add('hidden');
+      updateProgressUI();
+
+      if (dom.video.readyState > 0) {
+        dom.video.currentTime = 0;
+        dom.video.play().catch(() => {});
+      }
+    }
+
+    /**
+     * =========================================================================
+     * SỰ KIỆN VIDEO & TẢI TỆP MP4 TỪ THIẾT BỊ
+     * =========================================================================
+     */
+
+    // Tự động kiểm tra xem video.mp4 mặc định có tải được không
+    dom.video.addEventListener('loadedmetadata', () => {
+      dom.videoLoaderOverlay.classList.add('hidden');
+      dom.videoStatusText.textContent = `Đã sẵn sàng • Thời lượng: ${formatTime(dom.video.duration)}`;
+    });
+
+    dom.video.addEventListener('error', () => {
+      // Nếu không tìm thấy video.mp4 (ví dụ đang chạy thử trong Gemini Canvas) -> hiện lớp chọn file MP4
+      dom.videoLoaderOverlay.classList.remove('hidden');
+      dom.videoStatusText.textContent = "Chưa có tệp video. Hãy chọn tệp MP4 từ thiết bị.";
+    });
+
+    // Chọn tệp video MP4 từ máy tính hoặc điện thoại
+    dom.videoFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      if (state.videoObjectUrl) {
+        URL.revokeObjectURL(state.videoObjectUrl);
+      }
+      state.videoObjectUrl = URL.createObjectURL(file);
+      dom.video.src = state.videoObjectUrl;
+      dom.video.load();
+      dom.videoLoaderOverlay.classList.add('hidden');
+      dom.videoStatusText.textContent = `Đang phát: ${file.name}`;
+
+      // Đặt lại nhiệm vụ khi đổi video mới
+      resetAllMissions();
+    });
+
+    // Kiểm soát điểm dừng khi video đang phát
+    dom.video.addEventListener('timeupdate', () => {
+      checkVideoCheckpoints(false);
+    });
+
+    // Ngăn học sinh tua vượt qua câu hỏi chưa hoàn thành
+    dom.video.addEventListener('seeking', () => {
+      checkVideoCheckpoints(true);
+    });
+
+    // Chặn phát video nếu cửa sổ câu hỏi đang mở
+    dom.video.addEventListener('play', () => {
+      if (state.activeCheckpoint) {
+        dom.video.pause();
+      }
+    });
+
+    // Khi video kết thúc
+    dom.video.addEventListener('ended', () => {
+      // Đảm bảo học sinh đã hoàn thành đủ 3 nhiệm vụ
+      const unfinished = CHECKPOINTS.find((cp) => !state.completedIds.has(cp.id));
+      if (unfinished) {
+        openCheckpoint(unfinished);
+      } else {
+        showCompletionScreen();
+      }
+    });
+
+    /**
+     * =========================================================================
+     * SỰ KIỆN NÚT BẤM & CÀI ĐẶT GIÁO VIÊN
+     * =========================================================================
+     */
+    dom.btnCheckAnswer.addEventListener('click', checkAnswer);
+    dom.btnContinueJourney.addEventListener('click', continueJourney);
+    dom.btnResetAll.addEventListener('click', resetAllMissions);
+    dom.btnReplayMission.addEventListener('click', resetAllMissions);
+
+    dom.btnToggleSound.addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      dom.iconSoundOn.classList.toggle('hidden', !on);
+      dom.iconSoundOff.classList.toggle('hidden', on);
+      if (on) SoundFX.click();
+    });
+
+    // Mở/đóng bảng cấu hình thời điểm dừng cho giáo viên
+    dom.btnTeacherSettings.addEventListener('click', () => {
+      dom.inputTime1.value = CHECKPOINTS[0].time;
+      dom.inputTime2.value = CHECKPOINTS[1].time;
+      dom.inputTime3.value = CHECKPOINTS[2].time;
+      dom.teacherModal.classList.remove('hidden');
+    });
+
+    dom.btnCloseTeacherModal.addEventListener('click', () => {
+      dom.teacherModal.classList.add('hidden');
+    });
+
+    dom.btnResetTimes.addEventListener('click', () => {
+      dom.inputTime1.value = DEFAULT_STOP_TIMES[1];
+      dom.inputTime2.value = DEFAULT_STOP_TIMES[2];
+      dom.inputTime3.value = DEFAULT_STOP_TIMES[3];
+    });
+
+    dom.btnSaveTimes.addEventListener('click', () => {
+      const t1 = parseFloat(dom.inputTime1.value);
+      const t2 = parseFloat(dom.inputTime2.value);
+      const t3 = parseFloat(dom.inputTime3.value);
+
+      if (!isNaN(t1) && t1 > 0) CHECKPOINTS[0].time = t1;
+      if (!isNaN(t2) && t2 > 0) CHECKPOINTS[1].time = t2;
+      if (!isNaN(t3) && t3 > 0) CHECKPOINTS[2].time = t3;
+
+      updateProgressUI();
+      dom.teacherModal.classList.add('hidden');
+      SoundFX.click();
+    });
+
+    // Khởi tạo giao diện ban đầu
+    updateProgressUI();
+  </script>
+</body>
+</html>
